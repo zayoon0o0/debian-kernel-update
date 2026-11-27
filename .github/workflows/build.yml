@@ -30,6 +30,10 @@ jobs:
 
           patch -p1 < "${GITHUB_WORKSPACE}/patches/i2c-Add-device-property-for-probing.patch"
           make defconfig
+          scripts/config --enable MMC
+          scripts/config --enable MMC_BLOCK
+          scripts/config --enable MMC_SDHCI
+          scripts/config --enable MMC_SDHCI_ACPI
           make olddefconfig
           make bindeb-pkg -j"$(nproc)" INSTALL_MOD_STRIP=1
       - name: Upload build artifacts
