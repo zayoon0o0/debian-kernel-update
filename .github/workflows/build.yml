@@ -17,9 +17,21 @@ jobs:
       - name: Check out
         uses: actions/checkout@v3
       - name: Install dependencies
-        run: sudo apt update; sudo apt install -y git build-essential ncurses-dev xz-utils libssl-dev bc flex libelf-dev bison binutils debhelper
+        run: sudo apt update && sudo apt install -y git build-essential libncurses-dev xz-utils libssl-dev bc flex libelf-dev bison binutils debhelper
       - name: Build kernel
-        run: bash build.sh
+        run: |
+          set -euo pipefail
+
+          VERSION="7.3.6"
+          TARBALL="linux-${VERSION}.tar.xz"
+          curl -fL --retry 3 "https://cdn.kernel.org/pub/linux/kernel/v7.x/${TARBALL}" -o "${TARBALL}"
+          tar -xf "${TARBALL}"
+          cd "linux-${VERSION}"
+
+          patch -p1 < "${GITHUB_WORKSPACE}/patches/i2c-Add-device-property-for-probing.patch"
+          make defconfig
+          make olddefconfig
+          make bindeb-pkg -j"$(nproc)" INSTALL_MOD_STRIP=1
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
