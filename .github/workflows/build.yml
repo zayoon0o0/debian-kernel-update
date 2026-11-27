@@ -17,7 +17,7 @@ jobs:
       - name: Check out
         uses: actions/checkout@v3
       - name: Install dependencies
-        run: sudo apt update && sudo apt install -y git build-essential libncurses-dev xz-utils libssl-dev bc flex libelf-dev bison binutils debhelper
+        run: sudo apt update && sudo apt install -y git build-essential libncurses-dev xz-utils libssl-dev bc flex libelf-dev libdw-dev bison binutils debhelper
       - name: Build kernel
         run: |
           set -euo pipefail
