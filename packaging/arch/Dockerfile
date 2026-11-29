@@ -1,7 +1,7 @@
 FROM archlinux:latest
 
 RUN pacman -Syu --noconfirm \
-    && pacman -S --needed --noconfirm base-devel bc cpio libelf pahole perl python rsync \
+    && pacman -S --needed --noconfirm base-devel bc cpio libelf mkinitcpio pahole perl python rsync \
     && pacman -Scc --noconfirm \
     && useradd --create-home builder \
     && install -d -o builder -g builder /build /out
