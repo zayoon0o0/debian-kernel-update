@@ -1,0 +1,46 @@
+pkgname=linux-i2c-probed
+pkgver=7.3.6
+pkgrel=1
+pkgdesc='Linux kernel with opt-in I2C device probing'
+arch=('x86_64')
+url='https://kernel.org/'
+license=('GPL-2.0-only')
+depends=('coreutils' 'initramfs' 'kmod')
+makedepends=('bc' 'cpio' 'flex' 'git' 'libelf' 'openssl' 'pahole' 'perl' 'python' 'rsync')
+install=linux-i2c-probed.install
+backup=('etc/mkinitcpio.d/linux-i2c-probed.preset')
+source=(
+  "linux-${pkgver}.tar.xz::https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-${pkgver}.tar.xz"
+  'config.x86_64::https://gitlab.archlinux.org/archlinux/packaging/packages/linux/-/raw/main/config.x86_64'
+  'i2c-Add-device-property-for-probing.patch'
+)
+sha256sums=('SKIP' 'SKIP' 'SKIP')
+
+build() {
+  cd "linux-${pkgver}"
+
+  patch --forward --strip=1 < "${srcdir}/i2c-Add-device-property-for-probing.patch"
+  cp "${srcdir}/config.x86_64" .config
+  make olddefconfig
+  make -j"$(nproc)" bzImage modules
+}
+
+package() {
+  cd "linux-${pkgver}"
+
+  local kernel_release
+  kernel_release="$(make -s kernelrelease)"
+  install -Dm644 arch/x86/boot/bzImage "${pkgdir}/boot/vmlinuz-${pkgname}"
+  install -Dm644 System.map "${pkgdir}/usr/lib/modules/${kernel_release}/System.map"
+  install -Dm644 .config "${pkgdir}/usr/lib/modules/${kernel_release}/config"
+  make modules_install INSTALL_MOD_PATH="${pkgdir}/usr" INSTALL_MOD_STRIP=1
+
+  install -d "${pkgdir}/etc/mkinitcpio.d"
+  cat > "${pkgdir}/etc/mkinitcpio.d/${pkgname}.preset" <<EOF
+ALL_kver="/boot/vmlinuz-${pkgname}"
+PRESETS=('default' 'fallback')
+default_image="/boot/initramfs-${pkgname}.img"
+fallback_image="/boot/initramfs-${pkgname}-fallback.img"
+fallback_options="-S autodetect"
+EOF
+}

@@ -1,4 +1,4 @@
-name: "Debian kernel"
+name: "Arch Linux kernel"
 on:
   push:
     branches: [ "main" ]
@@ -8,34 +8,26 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - name: Check out
+        uses: actions/checkout@v4
       - name: Maximize build space
         uses: easimon/maximize-build-space@master
         with:
           root-reserve-mb: 5120
           swap-size-mb: 1024
           remove-dotnet: 'true'
-      - name: Check out
-        uses: actions/checkout@v3
-      - name: Install dependencies
-        run: sudo apt update && sudo apt install -y git build-essential libncurses-dev xz-utils libssl-dev bc flex libelf-dev libdw-dev bison binutils debhelper
-      - name: Build kernel
+      - name: Build Arch Linux package
         run: |
           set -euo pipefail
 
-          VERSION="7.3.6"
-          TARBALL="linux-${VERSION}.tar.xz"
-          curl -fL --retry 3 "https://cdn.kernel.org/pub/linux/kernel/v7.x/${TARBALL}" -o "${TARBALL}"
-          tar -xf "${TARBALL}"
-          cd "linux-${VERSION}"
-
-          patch -p1 < "${GITHUB_WORKSPACE}/patches/i2c-Add-device-property-for-probing.patch"
-          curl -fL --retry 3 "https://gitlab.archlinux.org/archlinux/packaging/packages/linux/-/raw/main/config.x86_64" -o config.x86_64
-          cp config.x86_64 .config
-          make olddefconfig
-          make bindeb-pkg -j"$(nproc)" INSTALL_MOD_STRIP=1
+          docker build --file packaging/arch/Dockerfile --tag arch-kernel-package .
+          container_id="$(docker create arch-kernel-package)"
+          trap 'docker rm -f "${container_id}" >/dev/null' EXIT
+          mkdir -p artifacts
+          docker cp "${container_id}:/out/." artifacts/
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: debian-kernel
+          name: arch-kernel
           path: |
-            *.deb
+            artifacts/*.pkg.tar.zst
